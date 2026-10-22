@@ -3,6 +3,7 @@ import random
 import socket
 import ssl
 import sys
+import threading
 from urllib.parse import ParseResult, urlparse
 
 database: dict[int, str] = {}
@@ -10,8 +11,15 @@ database: dict[int, str] = {}
 
 class HTTPHandler:
     def __init__(
-        self, method: str, path: str, version: str, headers: dict, content: bytes = b""
+        self,
+        conn: ssl.SSLSocket,
+        method: str,
+        path: str,
+        version: str,
+        headers: dict,
+        content: bytes = b"",
     ):
+        self.conn = conn
         self.method = method
         self.path = path
         self.version = version
@@ -29,8 +37,6 @@ class HTTPHandler:
                 return self.route_GET(url, url_path)
             case "POST":
                 return self.route_POST(url, url_path)
-            # case "DELETE":
-            #     return self.route_DELETE(url, url_path)
             case _:
                 return self.build_response(405, "Unsupported Method")
 
@@ -47,7 +53,13 @@ class HTTPHandler:
                 except:
                     return self.build_response(401, "Session id cookie is not valid")
             case "whoami":
-                return self.build_response(200, "OK")
+                cert_client = self.conn.getpeercert()
+                if cert_client is None:
+                    return self.build_response(404, "Client is not authorised")
+                else:
+                    subject = cert_client["subject"][0][0][1]
+                    print(subject)
+                    return self.build_response(200, "OK", subject, "text/plain")
             case _:
                 return self.build_response(404, "Page Not Found")
 
@@ -70,9 +82,15 @@ class HTTPHandler:
             case _:
                 return self.build_response(404, "What are you trying to do here?")
 
-    def build_response(self, code: int, message, content: str = "") -> str:
+    def build_response(
+        self,
+        code: int,
+        message,
+        content: str = "",
+        content_type: str = "application/json",
+    ) -> str:
         payload = f"{self.version} {code} {message}\n"
-        payload += "Content-Type: application/json\n"
+        payload += f"Content-Type: {content_type}\n"
         for cookie in self.cookies:
             payload += f"Set-Cookie: {cookie}\n"
         payload += f"Content-Length: {len(content)}\n"
@@ -90,7 +108,7 @@ class HTTPHandler:
         print(request)
 
 
-def handle_client(client_socket: socket.socket, client_address):
+def handle_client(client_socket: ssl.SSLSocket, client_address):
     print(f"Request from {client_address}")
     rfile = client_socket.makefile("rb")
 
@@ -116,12 +134,13 @@ def handle_client(client_socket: socket.socket, client_address):
         if content_length > 0:
             body = rfile.read(content_length)
 
-        httpHandler = HTTPHandler(method, path, version, headers, body)
+        httpHandler = HTTPHandler(client_socket, method, path, version, headers, body)
 
         # helps debugging
         httpHandler.print_request()
 
         response = httpHandler.router()
+
         print(f"\nResponse:\n{response}")
         client_socket.sendall(response.encode("utf-8"))
     finally:
@@ -130,10 +149,16 @@ def handle_client(client_socket: socket.socket, client_address):
         print("Connection was safely closed.")
 
 
-def run_server(host: str, port: int):
+def run_server(host: str, port: int, type: str = "TLS"):
     try:
-        context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+
         context.load_cert_chain(certfile="lab-01/cert.pem", keyfile="lab-01/key.pem")
+
+        # Verify the certificate from the client (mTLS)
+        if type == "mTLS":
+            context.verify_mode = ssl.CERT_REQUIRED
+            context.load_verify_locations(cafile="lab-01/ca.crt")
 
         server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         server_socket.bind((host, port))
@@ -141,10 +166,14 @@ def run_server(host: str, port: int):
         print(f"Server is listening on {host}:{port}")
 
         while True:
-            client_socket, client_address = server_socket.accept()
-            secure_stream = context.wrap_socket(client_socket, server_side=True)
             try:
+                client_socket, client_address = server_socket.accept()
+                secure_stream = context.wrap_socket(client_socket, server_side=True)
+                if type == "mTLS":
+                    print(secure_stream)
                 handle_client(secure_stream, client_address)
+            except Exception as e:
+                print(f"Connection failed: {e}")
             finally:
                 # secure_stream.shutdown(socket.SHUT_RDWR)
                 secure_stream.close()
@@ -158,5 +187,11 @@ if __name__ == "__main__":
         print("Pass the argument: <host>")
         sys.exit(1)
     else:
-        host, port = sys.argv[1], 8443
-        run_server(host, port)
+        host = sys.argv[1]
+        tlsServer = threading.Thread(
+            target=run_server,
+            args=(host, 8443),
+            daemon=True,
+        )
+        tlsServer.start()
+        run_server(host, 8444, type="mTLS")
