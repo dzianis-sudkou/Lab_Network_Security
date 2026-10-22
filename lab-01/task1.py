@@ -1,31 +1,32 @@
 import socket
+import sys
 import threading
 
-store = {}
-store_lock = threading.Lock()
+database = {}
+database_lock = threading.Lock()
 
 
-def process_command(line: str):
-    if line == "PING":
+def process_command(request: str) -> str:
+    if request == "PING":
         return "PONG"
-    elif line.startswith("ECHO "):
-        return line[5:]
-    elif line.startswith("SET "):
+    elif request.startswith("ECHO "):
+        return request[5:]
+    elif request.startswith("SET "):
         # Format: SET <key> <value>
-        parts = line.split(" ", maxsplit=2)
+        parts = request.split(" ", maxsplit=2)
         if len(parts) == 3 and parts[1] != "":
             key, val = parts[1], parts[2]
-            with store_lock:
-                store[key] = val
+            with database_lock:
+                database[key] = val
             return "OK"
         return "ERR"
-    elif line.startswith("GET "):
+    elif request.startswith("GET "):
         # Format: GET <key>
-        parts = line.split(" ")
+        parts = request.split(" ")
         if len(parts) == 2 and parts[1] != "":
             key = parts[1]
-            with store_lock:
-                return store.get(key, "NOT_FOUND")
+            with database_lock:
+                return database.get(key, "NOT_FOUND")
         return "ERR"
     else:
         return "ERR"
@@ -33,48 +34,46 @@ def process_command(line: str):
 
 def handle_client(client_socket: socket.socket, client_address):
     try:
-        # makefile() wraps the TCP byte-stream and buffers it by lines delimited by \n
         rfile = client_socket.makefile("r", encoding="utf-8", newline="\n")
         wfile = client_socket.makefile("w", encoding="utf-8", newline="\n")
-
         with client_socket, rfile, wfile:
             for line in rfile:
-                # Disconnect if stream closed
                 if not line:
                     break
-                # Strip trailing line endings (\r\n or \n)
-                line = line.rstrip("\r\n")
-                # Process command and format response
-                response = process_command(line)
-                # Every response must end with \n
+                request = line.rstrip("\r\n")
+                response = process_command(request)
+                print(f"{request} -> {response}")
                 wfile.write(response + "\n")
                 wfile.flush()
     except Exception as e:
-        print(f"Error handling {client_address}: {e}")
+        print(f"Error handling the client: {e}")
     finally:
-        print(f"Connection closed from {client_address}")
+        print(f"Connection was closed from {client_address}")
 
 
-def start_server(host="10.8.0.12", port=9001):
-    server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+def run_server(host: str, port: int):
+    try:
+        server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        server_socket.bind((host, port))
+        server_socket.listen(5)
+        print(f"Server is listening on {host}:{port}")
 
-    server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        while True:
+            client_socket, client_address = server_socket.accept()
+            client_thread = threading.Thread(
+                target=handle_client, args=(client_socket, client_address), daemon=True
+            )
+            client_thread.start()
 
-    server_socket.bind((host, port))
-    server_socket.listen()
-    print(f"Server listening on {host}:{port}")
-
-    while True:
-        client_socket, client_address = server_socket.accept()
-
-        # Spawn a thread per client to handle concurrency
-        thread = threading.Thread(
-            target=handle_client,
-            args=(client_socket, client_address),
-            daemon=True,
-        )
-        thread.start()
+    except KeyboardInterrupt:
+        print("Server stopped.\n")
+        server_socket.close()
 
 
 if __name__ == "__main__":
-    start_server()
+    if len(sys.argv) != 3:
+        print("Pass the arguments: host and port")
+        sys.exit(1)
+    else:
+        host, port = sys.argv[1], int(sys.argv[2])
+        run_server(host, port)

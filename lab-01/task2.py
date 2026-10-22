@@ -3,13 +3,13 @@ import random
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
-HOST = "10.8.0.7"
+HOST = "10.8.0.4"
 PORT = 8080
 
 notes = {}
 
 
-class LabHTTP(BaseHTTPRequestHandler):
+class LabHTTPServer(BaseHTTPRequestHandler):
     def do_GET(self):
         """
         Handles GET requests
@@ -104,7 +104,7 @@ def run_server() -> None:
     Runs the HTTP API server with the Graceful shutdown implemented.
     """
     try:
-        server = HTTPServer((HOST, PORT), LabHTTP)
+        server = HTTPServer((HOST, PORT), LabHTTPServer)
         print(f"Server now running on: {HOST}:{PORT}")
         server.serve_forever()
     except KeyboardInterrupt:
