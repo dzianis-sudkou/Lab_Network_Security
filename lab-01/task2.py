@@ -144,9 +144,9 @@ def run_server(host: str, port: int):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        print("Pass the arguments: host and port")
+    if len(sys.argv) != 2:
+        print("Pass the argument: <host>")
         sys.exit(1)
     else:
-        host, port = sys.argv[1], int(sys.argv[2])
-        run_server(host, port)
+        host = sys.argv[1]
+        run_server(host, 8080)
