@@ -1,13 +1,16 @@
 [project]
 name = "network-security-lab"
 version = "0.1.0"
-description = "Netwrok Security Course - Laboratory"
+description = "Network Security Course - Laboratory"
 readme = "README.md"
 authors = [
     { name = "dzianis-sudkou", email = "sudkov.denis@gmail.com" }
 ]
 requires-python = ">=3.15"
-dependencies = []
+dependencies = [
+    "aioquic>=1.7.0",
+    "pycryptodome>=4.2.0",
+]
 
 [project.scripts]
 network-security-lab = "network_security_lab:main"
