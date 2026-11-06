@@ -53,4 +53,4 @@ if __name__ == "__main__":
         target=run_server, args=("127.0.0.1", 9000), daemon=True
     )
     onionThread.start()
-    run_server("10.8.0.2", 8090)
+    run_server("10.8.0.18", 8090)

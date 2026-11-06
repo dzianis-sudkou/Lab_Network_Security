@@ -141,7 +141,7 @@ def run_tcp_server(host: str, port: int = 4433):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        print("Provide the host too")
+        print("Provide the host value")
         sys.exit(1)
 
     host = sys.argv[1]
