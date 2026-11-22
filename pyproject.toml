@@ -9,7 +9,11 @@ authors = [
 requires-python = ">=3.15"
 dependencies = [
     "aioquic>=1.7.0",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.1",
     "pycryptodome>=4.2.0",
+    "pyshark>=0.6",
+    "scapy>=2.8.0",
 ]
 
 [project.scripts]

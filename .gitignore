@@ -8,3 +8,8 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Private files
+key.pem
+cert.pem
+netsec.conf

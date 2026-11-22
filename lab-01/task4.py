@@ -11,10 +11,30 @@ from aioquic.quic.configuration import QuicConfiguration
 from Crypto.Hash import SHA256
 
 
+class TCPHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        url = urlparse(self.path)
+        match url.path:
+            case "/":
+                print(self.headers)
+                self.send_response(200, "OK")
+                self.send_header("Alt-Svc", 'h3=":4433"')
+                self.end_headers()
+                self.flush_headers()
+
+            case "/proto":
+                print(self.headers)
+                self.send_response(200, "OK")
+                self.send_header("Content-Type", "text/plain")
+                self.end_headers()
+
+                self.wfile.write(bytes("HTTP/1.1", encoding="utf-8"))
+
+
 class HTTP3Handler(QuicConnectionProtocol):
     """
     Everything in aioquic is event-driven
-    So it handle events
+    So it handles events
 
     1. Receive the QUIC connection
     2. Initialize an HTTP/3 state machine for that connection
@@ -106,26 +126,6 @@ async def main(path: str, port: int) -> None:
 
     await serve(path, port, configuration=server_config, create_protocol=HTTP3Handler)
     await asyncio.Future()  # Keeps the server running forever
-
-
-class TCPHandler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        url = urlparse(self.path)
-        match url.path:
-            case "/":
-                print(self.headers)
-                self.send_response(200, "OK")
-                self.send_header("Alt-Svc", 'h3=":4433"')
-                self.end_headers()
-                self.flush_headers()
-
-            case "/proto":
-                print(self.headers)
-                self.send_response(200, "OK")
-                self.send_header("Content-Type", "text/plain")
-                self.end_headers()
-
-                self.wfile.write(bytes("HTTP/1.1", encoding="utf-8"))
 
 
 def run_tcp_server(host: str, port: int = 4433):

@@ -1,0 +1,3 @@
+JA4 - Normal:   t13d1912h1_9dc949149365_56b451684a80
+JA4 - Infected: t13d1516h2_8daaf6152771_9829734ff3cf
+
