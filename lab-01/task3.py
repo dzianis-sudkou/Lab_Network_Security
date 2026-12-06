@@ -153,12 +153,12 @@ def run_server(host: str, port: int, type: str = "TLS"):
     try:
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 
-        context.load_cert_chain(certfile="lab-01/cert.pem", keyfile="lab-01/key.pem")
+        context.load_cert_chain(certfile="./cert.pem", keyfile="./key.pem")
 
         # Verify the certificate from the client (mTLS)
         if type == "mTLS":
             context.verify_mode = ssl.CERT_REQUIRED
-            context.load_verify_locations(cafile="lab-01/ca.crt")
+            context.load_verify_locations(cafile="./ca.crt")
 
         server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         server_socket.bind((host, port))

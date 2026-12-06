@@ -68,7 +68,7 @@ class Analyzer:
 
 
 if __name__ == "__main__":
-    analyzer = Analyzer("lab-02/capture-8.pcap")
+    analyzer = Analyzer("./capture-8.pcap")
 
     analyzer.find_admin_host()
     analyzer.extract_options()

@@ -45,8 +45,6 @@ def handle_client(client_socket: socket.socket, client_address):
                 print(f"{request} -> {response}")
                 wfile.write(response + "\n")
                 wfile.flush()
-    except Exception as e:
-        print(f"Error handling the client: {e}")
     finally:
         print(f"Connection was closed from {client_address}")
 

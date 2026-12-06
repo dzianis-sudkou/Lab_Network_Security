@@ -330,7 +330,7 @@ wheels = [
 [[package]]
 name = "network-security-lab"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "aioquic" },
     { name = "matplotlib" },

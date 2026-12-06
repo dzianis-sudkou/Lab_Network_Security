@@ -1,14 +1,6 @@
 #!/bin/bash
 
-# in case the command fails
-set -euo pipefail
-
-PCAP_FILE="${1:-}"
-
-if [[ -z "$PCAP_FILE" || ! -f "$PCAP_FILE" ]]; then
-    echo "Usage: $0 <path_to_pcap"
-    exit 1
-fi
+PCAP_FILE="capture-8.pcap"
 
 echo "Extract hashes from the PCAP dump"
 hcxpcapngtool $PCAP_FILE -o task1-acme.txt

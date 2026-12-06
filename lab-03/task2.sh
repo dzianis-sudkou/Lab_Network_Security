@@ -1,6 +1,8 @@
 #!/bin/bash
 
-tshark -r "${1:-}" --color \
+PCAP_FILE="capture-8-2.pcap"
+
+tshark -r $PCAP_FILE \
     -Y 'wlan.sa == a4:83:e7:06:57:69' \
     -T fields \
     -e frame.number \

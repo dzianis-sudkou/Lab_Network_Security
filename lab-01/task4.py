@@ -122,7 +122,7 @@ async def main(path: str, port: int) -> None:
     server_config = QuicConfiguration(
         is_client=False,
     )
-    server_config.load_cert_chain(certfile="lab-01/cert.pem", keyfile="lab-01/key.pem")
+    server_config.load_cert_chain(certfile="./cert.pem", keyfile="./key.pem")
 
     await serve(path, port, configuration=server_config, create_protocol=HTTP3Handler)
     await asyncio.Future()  # Keeps the server running forever
@@ -132,8 +132,8 @@ def run_tcp_server(host: str, port: int = 4433):
     server = HTTPSServer(
         server_address=(host, port),
         RequestHandlerClass=TCPHandler,
-        certfile="lab-01/cert.pem",
-        keyfile="lab-01/key.pem",
+        certfile="./cert.pem",
+        keyfile="./key.pem",
     )
     print(f"TCP server is listening on https://{host}:{port}")
     server.serve_forever()

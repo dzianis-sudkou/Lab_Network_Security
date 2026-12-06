@@ -1,6 +1,6 @@
 #!/bin/bash
 
-PCAP_FILE="${1:-}"
+PCAP_FILE="capture-8-2.pcap"
 
 # Find the infected malware signature ja4
 ja4_infected=$(
@@ -20,7 +20,3 @@ flag=$(tshark -r $PCAP_FILE \
 
 # Print the resulting flag to the screen
 echo "netsec{$flag}"
-
-# -E separator=, \
-# -e tls.handshake.ja4 \
-# -e frame.number \
